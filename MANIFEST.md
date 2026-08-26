@@ -1,57 +1,49 @@
-# Trade Setups + Premium Plan — file manifest
+# WhatsApp feature removal — file manifest
 
-Extract this zip's contents directly into your `DhanTracker` project root,
-overwriting the matching paths. Then see the setup steps at the bottom.
+Extract this into your project root, overwriting matching paths. Then run
+the deletions and setup steps below.
 
-## Modified (existing files, edited)
+## Files to DELETE from your project (no longer needed)
+
+```
+src/lib/twilio.ts
+src/lib/notify-trade-setup.ts
+src/app/api/subscription/whatsapp/route.ts   (delete the whole `whatsapp` folder)
+```
+
+## Modified (reverted back to their pre-WhatsApp state)
 
 | File | What changed |
 |---|---|
-| `prisma/schema.prisma` | Added `isAdmin`, `premiumUntil`, `razorpayCustomerId` to `User`; added `TradeSetupPost` model + `SetupStage` enum; added `Payment` model + `PaymentStatus` enum |
-| `.env.example` | Added `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
-| `package.json` | Added `razorpay` dependency |
-| `src/middleware.ts` | Added `/trade-setups` and `/premium` to protected routes |
-| `src/types/index.ts` | Added `SetupStage`, `TradeSetupPost`, `TradeSetupFormValues`, `SubscriptionStatus`, `SETUP_STAGE_LABELS` |
-| `src/lib/auth.ts` | Added `requireAdmin()` and `isPremiumActive()` |
-| `src/components/layout/sidebar.tsx` | Added "Trade Setups" nav item below Research Boards, and a "Premium Plan" nav item |
+| `prisma/schema.prisma` | Removed `whatsappNumber`, `whatsappOptIn` from `User` |
+| `.env.example` | Removed all `TWILIO_*` variables |
+| `package.json` | Removed the `twilio` dependency |
+| `src/types/index.ts` | Removed WhatsApp fields from `SubscriptionStatus` |
+| `src/hooks/use-premium.ts` | Removed `useSaveWhatsappNumber`, `useOptOutWhatsapp` |
+| `src/components/premium/premium-page-client.tsx` | Removed the WhatsApp opt-in section and its imports |
+| `src/app/api/trade-setups/route.ts` | Removed the notify-on-create call |
+| `src/app/api/trade-setups/[id]/route.ts` | Removed the notify-on-transition-to-Upcoming call |
+| `src/app/api/subscription/status/route.ts` | Removed WhatsApp fields from the response |
 
-## New files
+## What's unchanged
 
-| File | Purpose |
-|---|---|
-| `src/lib/razorpay.ts` | Razorpay SDK singleton, payment/webhook signature verification |
-| `src/app/api/trade-setups/route.ts` | `GET` (list, Upcoming gated) / `POST` (admin-only create) |
-| `src/app/api/trade-setups/[id]/route.ts` | `GET` / `PATCH` / `DELETE` (admin-only for mutations) |
-| `src/app/api/subscription/status/route.ts` | Current user's premium/admin status |
-| `src/app/api/payments/create-order/route.ts` | Creates a ₹49 Razorpay order |
-| `src/app/api/payments/verify/route.ts` | Verifies payment signature, extends `premiumUntil` by 30 days |
-| `src/app/api/payments/webhook/route.ts` | Razorpay webhook safety net for `payment.captured` |
-| `src/hooks/use-trade-setups.ts` | React Query hooks: list/create/update/delete trade setups |
-| `src/hooks/use-premium.ts` | Subscription status + Razorpay Checkout (UPI-only) flow |
-| `src/components/trade-setups/trade-setups-client.tsx` | Main Trade Setups page (tabs, warning banner, grid) |
-| `src/components/trade-setups/trade-setup-card.tsx` | Grid card |
-| `src/components/trade-setups/trade-setup-view-modal.tsx` | View modal (before/after images for Past) |
-| `src/components/trade-setups/trade-setup-form-modal.tsx` | Admin create/edit form |
-| `src/components/premium/premium-page-client.tsx` | Premium Plan page (demo chart + subscribe) |
-| `src/app/(dashboard)/trade-setups/page.tsx` | Route wrapper |
-| `src/app/(dashboard)/premium/page.tsx` | Route wrapper |
+The "first 3 free" Upcoming preview (from the previous update) is untouched —
+that wasn't part of this removal. Non-premium users still see the 3 most
+recent Upcoming setups with a Subscribe teaser below; Premium/admin still
+see everything.
 
-## Setup steps after extracting
+The "WhatsApp update on every new trade setup added" line on the Premium
+page and Trade Setups teaser card is left as-is — that's the original
+marketing copy matching your sketch, not the removed backend feature. Say
+the word if you'd like that text changed too.
+
+## Setup steps
 
 ```bash
-npm install                 # picks up the new `razorpay` dependency
-npm run db:migrate          # applies the schema changes (or `npm run db:push`)
+npm install          # drops the twilio package from node_modules
+npm run db:migrate    # drops whatsappNumber / whatsappOptIn from users
 ```
 
-Then in `.env`:
-```
-RAZORPAY_KEY_ID="rzp_test_..."
-RAZORPAY_KEY_SECRET="..."
-RAZORPAY_WEBHOOK_SECRET="..."   # optional, for the webhook safety net
-```
-
-Grant yourself admin (no in-app UI for this, by design):
-```bash
-npm run db:studio
-# find your user row, set isAdmin = true
-```
+If you'd added real Twilio credentials to Vercel's environment variables,
+you can remove those too (optional — unused vars don't cause any harm, but
+no reason to keep them around).

@@ -198,6 +198,14 @@ export interface TradeSetupFormValues {
   resultChartImageUrl?: string;
 }
 
+export interface TradeSetupListMeta {
+  totalCount: number;
+  unlockedCount: number;
+  // true only for Upcoming, non-premium users, when there are more setups
+  // beyond the free preview limit.
+  isLimited: boolean;
+}
+
 // ─── PREMIUM / SUBSCRIPTION ───────────────────────────────────────────────────
 
 export interface SubscriptionStatus {

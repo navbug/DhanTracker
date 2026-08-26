@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Plus, AlertTriangle, Lock, Sparkles } from "lucide-react";
-import { useTradeSetups, PremiumRequiredError } from "@/hooks/use-trade-setups";
+import { useTradeSetups } from "@/hooks/use-trade-setups";
 import { useSubscriptionStatus } from "@/hooks/use-premium";
 import { TradeSetupCard } from "@/components/trade-setups/trade-setup-card";
 import { TradeSetupViewModal } from "@/components/trade-setups/trade-setup-view-modal";
@@ -27,7 +27,7 @@ const STAGES: SetupStage[] = ["UPCOMING", "LIVE", "PAST"];
 export function TradeSetupsClient() {
   const router = useRouter();
   // Default to Live so first-time (non-Premium) visitors see real content
-  // before hitting the Upcoming paywall.
+  // before hitting the Upcoming preview.
   const [stage, setStage] = useState<SetupStage>("LIVE");
   const [viewPost, setViewPost] = useState<TradeSetupPost | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -35,9 +35,11 @@ export function TradeSetupsClient() {
 
   const { data: subscription } = useSubscriptionStatus();
   const isAdmin = subscription?.isAdmin ?? false;
+  const isPremium = subscription?.isPremium ?? false;
 
-  const { data: posts = [], isLoading, error } = useTradeSetups(stage);
-  const isLocked = error instanceof PremiumRequiredError;
+  const { data, isLoading, error } = useTradeSetups(stage);
+  const posts = data?.posts ?? [];
+  const meta = data?.meta;
 
   const handleEdit = (post: TradeSetupPost) => {
     setViewPost(null);
@@ -92,7 +94,7 @@ export function TradeSetupsClient() {
                   : "bg-white border-border text-muted-foreground hover:border-muted-foreground"
               )}
             >
-              {s === "UPCOMING" && <Lock className="size-3" />}
+              {s === "UPCOMING" && !isPremium && <Lock className="size-3" />}
               {SETUP_STAGE_LABELS[s]}
             </button>
           ))}
@@ -100,9 +102,7 @@ export function TradeSetupsClient() {
 
         {/* Content */}
         <div className="flex-1 overflow-auto p-5">
-          {isLocked ? (
-            <LockedUpcomingState onSubscribe={() => router.push("/premium")} />
-          ) : isLoading ? (
+          {isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
               {Array.from({ length: 6 }, (_, i) => (
                 <div
@@ -135,17 +135,26 @@ export function TradeSetupsClient() {
               }}
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-              {posts.map((post) => (
-                <TradeSetupCard
-                  key={post.id}
-                  post={post}
-                  isAdmin={isAdmin}
-                  onOpen={setViewPost}
-                  onEdit={handleEdit}
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+                {posts.map((post) => (
+                  <TradeSetupCard
+                    key={post.id}
+                    post={post}
+                    isAdmin={isAdmin}
+                    onOpen={setViewPost}
+                    onEdit={handleEdit}
+                  />
+                ))}
+              </div>
+
+              {meta?.isLimited && (
+                <PremiumTeaser
+                  lockedCount={meta.totalCount - meta.unlockedCount}
+                  onSubscribe={() => router.push("/premium")}
                 />
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -166,17 +175,25 @@ export function TradeSetupsClient() {
 
 // ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
 
-function LockedUpcomingState({ onSubscribe }: { onSubscribe: () => void }) {
+function PremiumTeaser({
+  lockedCount,
+  onSubscribe,
+}: {
+  lockedCount: number;
+  onSubscribe: () => void;
+}) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 gap-4">
-      <div className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center">
-        <Lock className="size-7 text-primary/50" />
+    <div className="mt-5 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 flex flex-col items-center gap-3 text-center">
+      <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center">
+        <Lock className="size-5 text-primary/60" />
       </div>
-      <div className="text-center">
-        <p className="text-sm font-medium text-foreground">Upcoming setups are a Premium feature</p>
+      <div>
+        <p className="text-sm font-medium text-foreground">
+          {lockedCount} more upcoming {lockedCount === 1 ? "setup is" : "setups are"} Premium-only
+        </p>
         <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-          Subscribe to get upcoming trade setups with proper chart marking, plus a WhatsApp update
-          on every new setup added.
+          Subscribe to unlock every upcoming setup with proper chart marking, plus a WhatsApp
+          update the moment a new one is added.
         </p>
       </div>
       <Button onClick={onSubscribe} size="sm" className="gap-1.5">
@@ -210,3 +227,4 @@ function EmptyState({
     </div>
   );
 }
+
