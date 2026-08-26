@@ -83,7 +83,7 @@ export function TradeSetupViewModal({ post, isAdmin, onClose, onEdit }: TradeSet
   return (
     <>
       <Dialog open={Boolean(post)} onOpenChange={onClose}>
-        <DialogContent className="max-w-5xl w-[95vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-2 flex-wrap pr-6">
               <DialogTitle className="text-base font-semibold">
