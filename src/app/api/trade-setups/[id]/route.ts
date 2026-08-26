@@ -105,22 +105,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const merged = { ...current, ...parsed.data };
 
-    // Cross-field rule: PAST requires a result chart; anything else must not keep one.
-    if (merged.stage === "PAST" && !merged.resultChartImageUrl) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Validation failed",
-          details: { resultChartImageUrl: ["Result chart image is required for Past setups"] },
-        },
-        { status: 400 }
-      );
-    }
-
     const updated = await db.tradeSetupPost.update({
       where: { id },
       data: {
         ...parsed.data,
+        // Result chart is only ever meaningful for Past — but it's optional
+        // even then, so switching INTO Past never blocks on having one yet
+        // (a placeholder shows in the UI until it's uploaded via a later edit).
         resultChartImageUrl: merged.stage === "PAST" ? merged.resultChartImageUrl : null,
       },
     });

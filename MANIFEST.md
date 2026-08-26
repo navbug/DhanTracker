@@ -1,49 +1,28 @@
-# WhatsApp feature removal — file manifest
+# Teaser copy, flexible Past conversion, wider view modal — file manifest
 
-Extract this into your project root, overwriting matching paths. Then run
-the deletions and setup steps below.
+Extract into your project root, overwriting matching paths. No schema or
+env changes this time — just these 5 files.
 
-## Files to DELETE from your project (no longer needed)
-
-```
-src/lib/twilio.ts
-src/lib/notify-trade-setup.ts
-src/app/api/subscription/whatsapp/route.ts   (delete the whole `whatsapp` folder)
-```
-
-## Modified (reverted back to their pre-WhatsApp state)
+## Modified
 
 | File | What changed |
 |---|---|
-| `prisma/schema.prisma` | Removed `whatsappNumber`, `whatsappOptIn` from `User` |
-| `.env.example` | Removed all `TWILIO_*` variables |
-| `package.json` | Removed the `twilio` dependency |
-| `src/types/index.ts` | Removed WhatsApp fields from `SubscriptionStatus` |
-| `src/hooks/use-premium.ts` | Removed `useSaveWhatsappNumber`, `useOptOutWhatsapp` |
-| `src/components/premium/premium-page-client.tsx` | Removed the WhatsApp opt-in section and its imports |
-| `src/app/api/trade-setups/route.ts` | Removed the notify-on-create call |
-| `src/app/api/trade-setups/[id]/route.ts` | Removed the notify-on-transition-to-Upcoming call |
-| `src/app/api/subscription/status/route.ts` | Removed WhatsApp fields from the response |
+| `src/components/trade-setups/trade-setups-client.tsx` | Teaser card no longer shows a count — just "More upcoming setups are Premium-only" |
+| `src/components/trade-setups/trade-setup-view-modal.tsx` | Widened to `max-w-5xl` so the two Past screenshots are much bigger; missing result image now shows a dashed-border "No result image uploaded yet" placeholder instead of hiding the second slot entirely |
+| `src/components/trade-setups/trade-setup-form-modal.tsx` | Result Chart Image is no longer required for Past — label now reads "(optional — add once the outcome is known)" |
+| `src/app/api/trade-setups/route.ts` | Removed the server-side rule requiring a result image on create for Past |
+| `src/app/api/trade-setups/[id]/route.ts` | Removed the same rule on edit — converting Upcoming/Live → Past no longer blocks on having a result screenshot ready |
 
-## What's unchanged
+## How the pieces fit together
 
-The "first 3 free" Upcoming preview (from the previous update) is untouched —
-that wasn't part of this removal. Non-premium users still see the 3 most
-recent Upcoming setups with a Subscribe teaser below; Premium/admin still
-see everything.
-
-The "WhatsApp update on every new trade setup added" line on the Premium
-page and Trade Setups teaser card is left as-is — that's the original
-marketing copy matching your sketch, not the removed backend feature. Say
-the word if you'd like that text changed too.
-
-## Setup steps
-
-```bash
-npm install          # drops the twilio package from node_modules
-npm run db:migrate    # drops whatsappNumber / whatsappOptIn from users
-```
-
-If you'd added real Twilio credentials to Vercel's environment variables,
-you can remove those too (optional — unused vars don't cause any harm, but
-no reason to keep them around).
+- **Converting stages**: this already worked — editing any setup lets you
+  pick Upcoming, Live, or Past freely via the same category selector used
+  when creating one. The real blocker was the "Past requires 2 images"
+  rule, which is what's fixed here.
+- **The watermark**: if you convert an Upcoming/Live setup to Past (or
+  create one as Past) without a result screenshot yet, the view modal shows
+  a dashed placeholder in that slot instead of erroring or hiding it. Edit
+  the setup again whenever you have the result screenshot — it'll show up
+  in that slot from then on.
+- **No data migration needed**: `resultChartImageUrl` was already nullable
+  in the schema; only the app-level validation required it. Nothing to run.

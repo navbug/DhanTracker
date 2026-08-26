@@ -330,16 +330,12 @@ export function TradeSetupFormModal({ open, onClose, editPost }: TradeSetupFormM
       setImageError("Chart image is required");
       return;
     }
-    if (values.stage === "PAST" && !resultChartImageUrl) {
-      setImageError("Result chart image is required for Past setups");
-      return;
-    }
     setImageError(null);
 
     const payload = {
       ...values,
       chartImageUrl,
-      resultChartImageUrl: values.stage === "PAST" ? resultChartImageUrl : undefined,
+      resultChartImageUrl: values.stage === "PAST" ? resultChartImageUrl || undefined : undefined,
     };
 
     if (isEdit && editPost) {
@@ -429,16 +425,12 @@ export function TradeSetupFormModal({ open, onClose, editPost }: TradeSetupFormM
               error={!chartImageUrl ? imageError ?? undefined : undefined}
             />
 
-            {/* Result Chart Image — only for Past */}
+            {/* Result Chart Image — only for Past, optional (can add later) */}
             {stage === "PAST" && (
               <SingleImageUploader
-                label="Result Chart Image * (after SL / target / cost-to-cost)"
+                label="Result Chart Image (optional — add once the outcome is known)"
                 value={resultChartImageUrl}
-                onChange={(url) => {
-                  setResultChartImageUrl(url);
-                  if (url) setImageError(null);
-                }}
-                error={!resultChartImageUrl ? imageError ?? undefined : undefined}
+                onChange={(url) => setResultChartImageUrl(url)}
               />
             )}
           </div>

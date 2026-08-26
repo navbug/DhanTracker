@@ -148,12 +148,7 @@ export function TradeSetupsClient() {
                 ))}
               </div>
 
-              {meta?.isLimited && (
-                <PremiumTeaser
-                  lockedCount={meta.totalCount - meta.unlockedCount}
-                  onSubscribe={() => router.push("/premium")}
-                />
-              )}
+              {meta?.isLimited && <PremiumTeaser onSubscribe={() => router.push("/premium")} />}
             </>
           )}
         </div>
@@ -175,22 +170,14 @@ export function TradeSetupsClient() {
 
 // ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
 
-function PremiumTeaser({
-  lockedCount,
-  onSubscribe,
-}: {
-  lockedCount: number;
-  onSubscribe: () => void;
-}) {
+function PremiumTeaser({ onSubscribe }: { onSubscribe: () => void }) {
   return (
     <div className="mt-5 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 flex flex-col items-center gap-3 text-center">
       <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center">
         <Lock className="size-5 text-primary/60" />
       </div>
       <div>
-        <p className="text-sm font-medium text-foreground">
-          {lockedCount} more upcoming {lockedCount === 1 ? "setup is" : "setups are"} Premium-only
-        </p>
+        <p className="text-sm font-medium text-foreground">More upcoming setups are Premium-only</p>
         <p className="text-xs text-muted-foreground mt-1 max-w-xs">
           Subscribe to unlock every upcoming setup with proper chart marking, plus a WhatsApp
           update the moment a new one is added.

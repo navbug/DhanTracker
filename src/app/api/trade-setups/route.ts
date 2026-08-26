@@ -7,23 +7,22 @@ import type { TradeSetupPost } from "@prisma/client";
 
 const stageEnum = z.enum(["UPCOMING", "LIVE", "PAST"]);
 
-const createSchema = z
-  .object({
-    stockSymbol: z
-      .string()
-      .min(1, "Stock symbol is required")
-      .max(30)
-      .transform((s) => s.toUpperCase().trim()),
-    companyName: z.string().max(200).optional().nullable(),
-    description: z.string().max(2000).optional().nullable(),
-    stage: stageEnum,
-    chartImageUrl: z.string().url("Chart image is required"),
-    resultChartImageUrl: z.string().url().optional().nullable(),
-  })
-  .refine((data) => data.stage !== "PAST" || Boolean(data.resultChartImageUrl), {
-    message: "Result chart image is required for Past setups",
-    path: ["resultChartImageUrl"],
-  });
+// Result chart is always optional — for Past setups, a missing one just
+// shows a placeholder in the UI until the admin uploads it later (e.g. right
+// after converting an Upcoming/Live setup into Past, before the result is
+// known yet).
+const createSchema = z.object({
+  stockSymbol: z
+    .string()
+    .min(1, "Stock symbol is required")
+    .max(30)
+    .transform((s) => s.toUpperCase().trim()),
+  companyName: z.string().max(200).optional().nullable(),
+  description: z.string().max(2000).optional().nullable(),
+  stage: stageEnum,
+  chartImageUrl: z.string().url("Chart image is required"),
+  resultChartImageUrl: z.string().url().optional().nullable(),
+});
 
 function serialize(post: TradeSetupPost) {
   return {

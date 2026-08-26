@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, ImageIcon } from "lucide-react";
+import { Pencil, Trash2, ImageIcon, ImageOff } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { useDeleteTradeSetup } from "@/hooks/use-trade-setups";
 import {
@@ -42,6 +42,25 @@ function ChartImage({ label, url }: { label: string; url: string }) {
   );
 }
 
+// Shown in place of the result chart when a Past setup doesn't have one
+// uploaded yet (e.g. just converted from Upcoming/Live — the result screenshot
+// can be added later via Edit).
+function ChartImagePlaceholder({ label }: { label: string }) {
+  return (
+    <div className="flex-1 min-w-0">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
+        {label}
+      </p>
+      <div className="relative w-full aspect-video rounded-lg border-2 border-dashed border-border bg-muted/30 flex flex-col items-center justify-center gap-1.5">
+        <ImageOff className="size-7 text-muted-foreground/30" />
+        <p className="text-[11px] text-muted-foreground/60 font-medium text-center px-4">
+          No result image uploaded yet
+        </p>
+      </div>
+    </div>
+  );
+}
+
 interface TradeSetupViewModalProps {
   post: TradeSetupPost | null;
   isAdmin: boolean;
@@ -64,7 +83,7 @@ export function TradeSetupViewModal({ post, isAdmin, onClose, onEdit }: TradeSet
   return (
     <>
       <Dialog open={Boolean(post)} onOpenChange={onClose}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl w-[95vw] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-2 flex-wrap pr-6">
               <DialogTitle className="text-base font-semibold">
@@ -81,10 +100,14 @@ export function TradeSetupViewModal({ post, isAdmin, onClose, onEdit }: TradeSet
           </DialogHeader>
 
           {/* Images — dual before/after for Past, single for Upcoming/Live */}
-          {post.stage === "PAST" && post.resultChartImageUrl ? (
-            <div className="flex flex-col sm:flex-row gap-3">
+          {post.stage === "PAST" ? (
+            <div className="flex flex-col sm:flex-row gap-4">
               <ChartImage label="Before entry" url={post.chartImageUrl} />
-              <ChartImage label="After result" url={post.resultChartImageUrl} />
+              {post.resultChartImageUrl ? (
+                <ChartImage label="After result" url={post.resultChartImageUrl} />
+              ) : (
+                <ChartImagePlaceholder label="After result" />
+              )}
             </div>
           ) : (
             <ChartImage label="Chart" url={post.chartImageUrl} />
