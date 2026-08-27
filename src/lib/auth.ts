@@ -96,17 +96,3 @@ export async function requireAdmin() {
 
   return user;
 }
-
-/**
- * Fresh DB lookup (never cached in the JWT) so premium status reflects
- * immediately after a successful payment. Admins always have full access.
- */
-export async function isPremiumActive(userId: string): Promise<boolean> {
-  const dbUser = await db.user.findUnique({
-    where: { id: userId },
-    select: { premiumUntil: true, isAdmin: true },
-  });
-  if (!dbUser) return false;
-  if (dbUser.isAdmin) return true;
-  return Boolean(dbUser.premiumUntil && dbUser.premiumUntil.getTime() > Date.now());
-}

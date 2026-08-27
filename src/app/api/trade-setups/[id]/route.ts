@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireAuth, requireAdmin, isPremiumActive } from "@/lib/auth";
-import { FREE_UPCOMING_SETUPS_LIMIT } from "@/lib/trade-setup-config";
+import { requireAuth, requireAdmin } from "@/lib/auth";
 import type { TradeSetupPost } from "@prisma/client";
 
 const stageEnum = z.enum(["UPCOMING", "LIVE", "PAST"]);
@@ -37,43 +36,16 @@ function serialize(post: TradeSetupPost) {
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-// A given Upcoming setup is in the free tier if fewer than
-// FREE_UPCOMING_SETUPS_LIMIT other Upcoming setups are more recent than it —
-// i.e. it's among the N most recent when sorted newest-first.
-async function isUpcomingPostFree(post: TradeSetupPost): Promise<boolean> {
-  if (post.stage !== "UPCOMING") return true;
-  const newerCount = await db.tradeSetupPost.count({
-    where: { stage: "UPCOMING", createdAt: { gt: post.createdAt } },
-  });
-  return newerCount < FREE_UPCOMING_SETUPS_LIMIT;
-}
-
 // ─── GET /api/trade-setups/[id] ───────────────────────────────────────────────
 
 export async function GET(_req: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireAuth();
-    if (!user.id) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    await requireAuth();
 
     const post = await db.tradeSetupPost.findUnique({ where: { id } });
     if (!post) {
       return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
-    }
-
-    if (post.stage === "UPCOMING") {
-      const premium = await isPremiumActive(user.id);
-      if (!premium) {
-        const free = await isUpcomingPostFree(post);
-        if (!free) {
-          return NextResponse.json(
-            { success: false, error: "premium_required", message: "Subscribe to Premium to view this setup." },
-            { status: 402 }
-          );
-        }
-      }
     }
 
     return NextResponse.json({ success: true, data: serialize(post) });

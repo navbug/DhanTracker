@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { SetupStage, TradeSetupPost, TradeSetupFormValues, TradeSetupListMeta } from "@/types";
+import type { SetupStage, TradeSetupPost, TradeSetupFormValues } from "@/types";
 
 // ─── QUERY KEYS ───────────────────────────────────────────────────────────────
 
@@ -12,25 +12,19 @@ export const tradeSetupKeys = {
 };
 
 // ─── READ: useTradeSetups ─────────────────────────────────────────────────────
-// Upcoming returns a free preview (first N most recent) plus `meta` describing
-// how many more exist beyond that, rather than an all-or-nothing 402.
-
-interface TradeSetupsList {
-  posts: TradeSetupPost[];
-  meta: TradeSetupListMeta;
-}
+// No gating for now — every stage returns everything.
 
 export function useTradeSetups(stage: SetupStage) {
   return useQuery({
     queryKey: tradeSetupKeys.list(stage),
-    queryFn: async (): Promise<TradeSetupsList> => {
+    queryFn: async (): Promise<TradeSetupPost[]> => {
       const res = await fetch(`/api/trade-setups?stage=${stage}`);
       const json = await res.json();
 
       if (!res.ok || !json.success) {
         throw new Error(json.error ?? "Failed to load trade setups");
       }
-      return { posts: json.data as TradeSetupPost[], meta: json.meta as TradeSetupListMeta };
+      return json.data as TradeSetupPost[];
     },
     staleTime: 60 * 1000,
     retry: false,

@@ -1,28 +1,62 @@
-# Teaser copy, flexible Past conversion, wider view modal — file manifest
+# Premium feature removal — file manifest
 
-Extract into your project root, overwriting matching paths. No schema or
-env changes this time — just these 5 files.
+Extract this into your project root, overwriting matching paths. Then
+**delete** the files/folders listed below, since they no longer exist in
+this delivery and aren't referenced by anything anymore.
+
+## Files/folders to DELETE from your project
+
+```
+src/lib/razorpay.ts
+src/lib/trade-setup-config.ts
+src/app/api/payments/                    (whole folder — create-order, verify, webhook)
+src/app/(dashboard)/premium/              (whole folder)
+src/components/premium/                  (whole folder)
+src/hooks/use-premium.ts
+```
+
+## New file
+
+| File | Purpose |
+|---|---|
+| `src/hooks/use-admin-status.ts` | Replaces the admin-status part of the old `useSubscriptionStatus` — Trade Setups only needs to know `isAdmin`, nothing premium-related |
 
 ## Modified
 
 | File | What changed |
 |---|---|
-| `src/components/trade-setups/trade-setups-client.tsx` | Teaser card no longer shows a count — just "More upcoming setups are Premium-only" |
-| `src/components/trade-setups/trade-setup-view-modal.tsx` | Widened to `max-w-5xl` so the two Past screenshots are much bigger; missing result image now shows a dashed-border "No result image uploaded yet" placeholder instead of hiding the second slot entirely |
-| `src/components/trade-setups/trade-setup-form-modal.tsx` | Result Chart Image is no longer required for Past — label now reads "(optional — add once the outcome is known)" |
-| `src/app/api/trade-setups/route.ts` | Removed the server-side rule requiring a result image on create for Past |
-| `src/app/api/trade-setups/[id]/route.ts` | Removed the same rule on edit — converting Upcoming/Live → Past no longer blocks on having a result screenshot ready |
+| `prisma/schema.prisma` | Removed `premiumUntil`, `razorpayCustomerId` from `User`; removed the `Payment` model and `PaymentStatus` enum entirely. `isAdmin` and `TradeSetupPost` are untouched. |
+| `.env.example` | Removed the whole Razorpay section |
+| `package.json` | Removed the `razorpay` dependency |
+| `src/types/index.ts` | Removed `SubscriptionStatus` and `TradeSetupListMeta` |
+| `src/lib/auth.ts` | Removed `isPremiumActive()`. `requireAuth()`/`requireAdmin()` untouched |
+| `src/hooks/use-trade-setups.ts` | `useTradeSetups` goes back to returning a flat array (no more `{ posts, meta }`) |
+| `src/components/trade-setups/trade-setups-client.tsx` | Removed the Premium teaser, the lock icon on the Upcoming tab, and all premium-gating logic. Now uses `useAdminStatus` instead of the old subscription hook |
+| `src/app/api/trade-setups/route.ts` | `GET` no longer limits or gates Upcoming — every stage returns everything to any logged-in user |
+| `src/app/api/trade-setups/[id]/route.ts` | Same — no more premium check on single-item fetch |
+| `src/app/api/subscription/status/route.ts` | Now just returns `{ isAdmin }` — kept under this path/shape deliberately, so re-adding Premium later is a small diff rather than a rename |
 
-## How the pieces fit together
+## What's unchanged
 
-- **Converting stages**: this already worked — editing any setup lets you
-  pick Upcoming, Live, or Past freely via the same category selector used
-  when creating one. The real blocker was the "Past requires 2 images"
-  rule, which is what's fixed here.
-- **The watermark**: if you convert an Upcoming/Live setup to Past (or
-  create one as Past) without a result screenshot yet, the view modal shows
-  a dashed placeholder in that slot instead of erroring or hiding it. Edit
-  the setup again whenever you have the result screenshot — it'll show up
-  in that slot from then on.
-- **No data migration needed**: `resultChartImageUrl` was already nullable
-  in the schema; only the app-level validation required it. Nothing to run.
+Trade Setups itself is fully intact: Upcoming/Live/Past tabs, admin create/
+edit/delete, the warning banner, the wider view modal with the before/after
+screenshots and watermark placeholder, and stage conversion via Edit. The
+only thing removed is the paywall around Upcoming and the whole
+Razorpay/Payment infrastructure — everyone now sees everything.
+
+## Setup steps
+
+```bash
+npm install          # drops the razorpay package
+npm run db:migrate    # drops premiumUntil/razorpayCustomerId from users, and the payments table entirely
+```
+
+That migration will show `payments` as a table to be dropped — that's
+expected and correct, since the whole Payment model is gone. If you still
+have real rows in that table you want to keep for records, export them
+first (e.g. via `npx prisma studio` or a quick SQL `COPY`/export) before
+running the migration.
+
+When you're ready to bring Premium back (once KYC/Udyam is sorted), just
+ask — I still have the full design from this build and can restore it
+rather than starting over.

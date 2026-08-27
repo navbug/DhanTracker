@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Plus, AlertTriangle, Lock, Sparkles } from "lucide-react";
+import { Plus, AlertTriangle } from "lucide-react";
 import { useTradeSetups } from "@/hooks/use-trade-setups";
-import { useSubscriptionStatus } from "@/hooks/use-premium";
+import { useAdminStatus } from "@/hooks/use-admin-status";
 import { TradeSetupCard } from "@/components/trade-setups/trade-setup-card";
 import { TradeSetupViewModal } from "@/components/trade-setups/trade-setup-view-modal";
 import { Button } from "@/components/ui/button";
@@ -25,21 +24,15 @@ const TradeSetupFormModal = dynamic(
 const STAGES: SetupStage[] = ["UPCOMING", "LIVE", "PAST"];
 
 export function TradeSetupsClient() {
-  const router = useRouter();
-  // Default to Live so first-time (non-Premium) visitors see real content
-  // before hitting the Upcoming preview.
   const [stage, setStage] = useState<SetupStage>("LIVE");
   const [viewPost, setViewPost] = useState<TradeSetupPost | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editPost, setEditPost] = useState<TradeSetupPost | null>(null);
 
-  const { data: subscription } = useSubscriptionStatus();
-  const isAdmin = subscription?.isAdmin ?? false;
-  const isPremium = subscription?.isPremium ?? false;
+  const { data: adminStatus } = useAdminStatus();
+  const isAdmin = adminStatus?.isAdmin ?? false;
 
-  const { data, isLoading, error } = useTradeSetups(stage);
-  const posts = data?.posts ?? [];
-  const meta = data?.meta;
+  const { data: posts = [], isLoading, error } = useTradeSetups(stage);
 
   const handleEdit = (post: TradeSetupPost) => {
     setViewPost(null);
@@ -94,7 +87,6 @@ export function TradeSetupsClient() {
                   : "bg-white border-border text-muted-foreground hover:border-muted-foreground"
               )}
             >
-              {s === "UPCOMING" && !isPremium && <Lock className="size-3" />}
               {SETUP_STAGE_LABELS[s]}
             </button>
           ))}
@@ -135,21 +127,17 @@ export function TradeSetupsClient() {
               }}
             />
           ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-                {posts.map((post) => (
-                  <TradeSetupCard
-                    key={post.id}
-                    post={post}
-                    isAdmin={isAdmin}
-                    onOpen={setViewPost}
-                    onEdit={handleEdit}
-                  />
-                ))}
-              </div>
-
-              {meta?.isLimited && <PremiumTeaser onSubscribe={() => router.push("/premium")} />}
-            </>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+              {posts.map((post) => (
+                <TradeSetupCard
+                  key={post.id}
+                  post={post}
+                  isAdmin={isAdmin}
+                  onOpen={setViewPost}
+                  onEdit={handleEdit}
+                />
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -169,27 +157,6 @@ export function TradeSetupsClient() {
 }
 
 // ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
-
-function PremiumTeaser({ onSubscribe }: { onSubscribe: () => void }) {
-  return (
-    <div className="mt-5 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 flex flex-col items-center gap-3 text-center">
-      <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center">
-        <Lock className="size-5 text-primary/60" />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-foreground">More upcoming setups are Premium-only</p>
-        <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-          Subscribe to unlock every upcoming setup with proper chart marking, plus a WhatsApp
-          update the moment a new one is added.
-        </p>
-      </div>
-      <Button onClick={onSubscribe} size="sm" className="gap-1.5">
-        <Sparkles className="size-3.5" />
-        View Premium Plan
-      </Button>
-    </div>
-  );
-}
 
 function EmptyState({
   stage,

@@ -3,8 +3,10 @@ import { db } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 
 // ─── GET /api/subscription/status ────────────────────────────────────────────
-// Always a fresh DB read — premium status can change the moment a payment
-// is verified, so it must never be cached in the session JWT.
+// Currently just reports admin status (used to show/hide Trade Setups admin
+// controls). Premium/Razorpay is removed for now — pending business KYC —
+// this route is kept under its existing name/shape so it's a small diff to
+// re-add premium fields later rather than renaming things back and forth.
 
 export async function GET() {
   try {
@@ -15,23 +17,16 @@ export async function GET() {
 
     const dbUser = await db.user.findUnique({
       where: { id: user.id },
-      select: { isAdmin: true, premiumUntil: true },
+      select: { isAdmin: true },
     });
 
     if (!dbUser) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isPremium =
-      dbUser.isAdmin || Boolean(dbUser.premiumUntil && dbUser.premiumUntil.getTime() > Date.now());
-
     return NextResponse.json({
       success: true,
-      data: {
-        isPremium,
-        isAdmin: dbUser.isAdmin,
-        premiumUntil: dbUser.premiumUntil ? dbUser.premiumUntil.toISOString() : null,
-      },
+      data: { isAdmin: dbUser.isAdmin },
     });
   } catch {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireAuth, requireAdmin, isPremiumActive } from "@/lib/auth";
-import { FREE_UPCOMING_SETUPS_LIMIT } from "@/lib/trade-setup-config";
+import { requireAuth, requireAdmin } from "@/lib/auth";
 import type { TradeSetupPost } from "@prisma/client";
 
 const stageEnum = z.enum(["UPCOMING", "LIVE", "PAST"]);
@@ -39,9 +38,7 @@ function serialize(post: TradeSetupPost) {
 }
 
 // ─── GET /api/trade-setups?stage=UPCOMING|LIVE|PAST ──────────────────────────
-// Upcoming: non-premium users get the FREE_UPCOMING_SETUPS_LIMIT most recent
-// setups for free, plus meta describing how many more are Premium-only.
-// Live and Past are never limited. Admins always see everything.
+// No gating for now — every logged-in user sees all setups in every stage.
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,31 +59,12 @@ export async function GET(request: NextRequest) {
     }
     const stage = parsedStage.data;
 
-    const allPosts = await db.tradeSetupPost.findMany({
+    const posts = await db.tradeSetupPost.findMany({
       where: { stage },
       orderBy: { createdAt: "desc" },
     });
 
-    let visible = allPosts;
-    let isLimited = false;
-
-    if (stage === "UPCOMING") {
-      const premium = await isPremiumActive(user.id);
-      if (!premium) {
-        visible = allPosts.slice(0, FREE_UPCOMING_SETUPS_LIMIT);
-        isLimited = allPosts.length > FREE_UPCOMING_SETUPS_LIMIT;
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: visible.map(serialize),
-      meta: {
-        totalCount: allPosts.length,
-        unlockedCount: visible.length,
-        isLimited,
-      },
-    });
+    return NextResponse.json({ success: true, data: posts.map(serialize) });
   } catch {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }

@@ -11,7 +11,6 @@ const PROTECTED_ROUTES = [
   "/high-weightage",
   "/research",
   "/trade-setups",
-  "/premium",
 ];
 
 const AUTH_ROUTES = ["/"];
