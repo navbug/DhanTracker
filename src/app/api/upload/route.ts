@@ -9,8 +9,8 @@ const uploadSchema = z.object({
 
 /**
  * PUT /api/upload
- * Returns a presigned S3 URL for direct browser upload.
- * Keeps binary data out of our API server entirely.
+ * Returns a presigned URL for direct browser upload to Cloudflare R2
+ * (S3-compatible). Keeps binary data out of our API server entirely.
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -27,24 +27,27 @@ export async function PUT(request: NextRequest) {
 
     const { filename, contentType } = parsed.data;
 
-    // Check env vars
-    const bucket = process.env.AWS_S3_BUCKET_NAME_;
-    const region = process.env.AWS_REGION_;
-    if (!bucket || !region) {
-      // In dev without S3 configured, return a mock URL
+    const accountId = process.env.R2_ACCOUNT_ID;
+    const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+    const bucket = process.env.R2_BUCKET_NAME;
+    const publicBase = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+
+    if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBase) {
+      // In dev without R2 configured, return a mock URL
       if (process.env.NODE_ENV === "development") {
         const mockUrl = `https://placeholder.dhan-tracker.dev/screenshots/${user.id}/${Date.now()}-${filename}`;
         return NextResponse.json({
           success: true,
           data: {
-            uploadUrl: null, // No actual upload in dev without S3
+            uploadUrl: null, // No actual upload in dev without R2
             publicUrl: mockUrl,
-            note: "S3 not configured — using placeholder URL in dev",
+            note: "R2 not configured — using placeholder URL in dev",
           },
         });
       }
       return NextResponse.json(
-        { success: false, error: "S3 not configured" },
+        { success: false, error: "Storage not configured" },
         { status: 503 }
       );
     }
@@ -53,14 +56,15 @@ export async function PUT(request: NextRequest) {
     const { getSignedUrl } = await import("@aws-sdk/s3-request-presigner");
 
     const s3 = new S3Client({
-      region,
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID_!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY_!,
-      },
+      region: "auto",
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: { accessKeyId, secretAccessKey },
+      // R2 doesn't support the SDK's default added checksums on presigned PUTs
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     });
 
-    // Key: userId/timestamp-filename — scoped per user
+    // Key: screenshots/userId/timestamp-random.ext — scoped per user
     const ext = filename.split(".").pop() ?? "jpg";
     const key = `screenshots/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
@@ -68,12 +72,10 @@ export async function PUT(request: NextRequest) {
       Bucket: bucket,
       Key: key,
       ContentType: contentType,
-      // Set max 10MB
-      // ContentLengthRange: { min: 1, max: 10 * 1024 * 1024 },
     });
 
     const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 }); // 5 min
-    const publicUrl = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+    const publicUrl = `${publicBase}/${key}`;
 
     return NextResponse.json({
       success: true,
