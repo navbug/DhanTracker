@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, ImageIcon, ImageOff } from "lucide-react";
+import { Pencil, Trash2, ImageOff } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { useDeleteTradeSetup } from "@/hooks/use-trade-setups";
 import {
@@ -21,42 +21,30 @@ const STAGE_BADGE_VARIANT: Record<SetupStage, "warning" | "profit" | "secondary"
   PAST: "secondary",
 };
 
+// Full-width, natural-aspect-ratio chart so the whole screenshot is visible
+// (no letterboxing / cropping) and as large as the modal allows.
 function ChartImage({ label, url }: { label: string; url: string }) {
+  const [failed, setFailed] = useState(false);
+
   return (
-    <div className="flex-1 min-w-0">
+    <div className="w-full">
       <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
         {label}
       </p>
-      <div className="relative w-full aspect-video rounded-lg border border-border bg-muted overflow-hidden flex items-center justify-center">
-        <ImageIcon className="absolute size-8 text-muted-foreground/20" />
+      {failed ? (
+        <div className="w-full aspect-video rounded-lg border border-border bg-muted flex flex-col items-center justify-center gap-1.5">
+          <ImageOff className="size-7 text-muted-foreground/30" />
+          <p className="text-xs text-muted-foreground/60">Image could not be loaded</p>
+        </div>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={url}
           alt={label}
-          className="relative w-full h-full object-contain"
-          onError={(e) => {
-            (e.target as HTMLImageElement).style.display = "none";
-          }}
+          className="w-full h-auto rounded-lg border border-border bg-muted"
+          onError={() => setFailed(true)}
         />
-      </div>
-    </div>
-  );
-}
-
-// Shown in place of the result chart when a Past setup doesn't have one
-// uploaded yet (e.g. just converted from Upcoming/Live — the result screenshot
-// can be added later via Edit).
-function ChartImagePlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex-1 min-w-0">
-      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
-        {label}
-      </p>
-      <div className="relative w-full aspect-video rounded-lg border-2 border-dashed border-border bg-muted/30 flex flex-col items-center justify-center gap-1.5">
-        <ImageOff className="size-7 text-muted-foreground/30" />
-        <p className="text-[11px] text-muted-foreground/60 font-medium text-center px-4">
-          No result image uploaded yet
-        </p>
-      </div>
+      )}
     </div>
   );
 }
@@ -80,10 +68,14 @@ export function TradeSetupViewModal({ post, isAdmin, onClose, onEdit }: TradeSet
     onClose();
   };
 
+  // One image by default. A second one is only shown when it has actually
+  // been uploaded (Past setups with a result chart) — stacked vertically.
+  const hasResultImage = Boolean(post.resultChartImageUrl);
+
   return (
     <>
       <Dialog open={Boolean(post)} onOpenChange={onClose}>
-        <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[96vw] max-w-[1500px] max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-2 flex-wrap pr-6">
               <DialogTitle className="text-base font-semibold">
@@ -99,19 +91,15 @@ export function TradeSetupViewModal({ post, isAdmin, onClose, onEdit }: TradeSet
             )}
           </DialogHeader>
 
-          {/* Images — dual before/after for Past, single for Upcoming/Live */}
-          {post.stage === "PAST" ? (
-            <div className="flex flex-col sm:flex-row gap-4">
-              <ChartImage label="Before entry" url={post.chartImageUrl} />
-              {post.resultChartImageUrl ? (
-                <ChartImage label="After result" url={post.resultChartImageUrl} />
-              ) : (
-                <ChartImagePlaceholder label="After result" />
-              )}
-            </div>
-          ) : (
-            <ChartImage label="Chart" url={post.chartImageUrl} />
-          )}
+          <div className="flex flex-col gap-5">
+            <ChartImage
+              label={hasResultImage ? "Before entry" : "Chart"}
+              url={post.chartImageUrl}
+            />
+            {hasResultImage && (
+              <ChartImage label="After result" url={post.resultChartImageUrl as string} />
+            )}
+          </div>
 
           <p className="text-xs text-muted-foreground/60">
             Published {formatDate(post.createdAt)}
