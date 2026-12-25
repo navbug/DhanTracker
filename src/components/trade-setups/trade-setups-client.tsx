@@ -24,7 +24,7 @@ const TradeSetupFormModal = dynamic(
 const STAGES: SetupStage[] = ["UPCOMING", "LIVE", "PAST"];
 
 export function TradeSetupsClient() {
-  const [stage, setStage] = useState<SetupStage>("LIVE");
+  const [stage, setStage] = useState<SetupStage>("PAST");
   const [viewPost, setViewPost] = useState<TradeSetupPost | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editPost, setEditPost] = useState<TradeSetupPost | null>(null);
