@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Play,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { getVideoEmbed } from "@/lib/video-embed";
 
 // AuthForm pulls in react-hook-form + zod — lazy load so landing hero paints first
 const AuthForm = dynamic(
@@ -40,35 +41,67 @@ const AuthForm = dynamic(
 
 // ─── VIDEO MODAL ─────────────────────────────────────────────────────────────
 
+// Set NEXT_PUBLIC_DEMO_VIDEO_URL to a Loom or YouTube link (e.g. in Vercel's
+// env vars and redeploy). Until then the modal shows "coming soon".
+const DEMO_VIDEO = getVideoEmbed(process.env.NEXT_PUBLIC_DEMO_VIDEO_URL);
+
 function VideoModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Close on Escape (hooks must run before the early return below)
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  // Not rendered while closed, so the iframe is removed on close and the
+  // video stops playing.
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Demo video"
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200" />
 
       {/* Modal content */}
       <div
-        className="relative z-10 w-full max-w-3xl mx-4 rounded-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 fade-in duration-300"
+        className="relative z-10 w-full max-w-4xl mx-4 rounded-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 fade-in duration-300"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
+          aria-label="Close video"
           className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
         >
           <X className="size-4" />
         </button>
-        {/* Placeholder video — replace with actual demo video URL */}
-        <div className="aspect-video bg-navy-950 flex items-center justify-center">
-          <div className="text-center text-white/60">
-            <Play className="size-16 mb-3 mx-auto opacity-40" />
-            <p className="text-sm">Demo video coming soon</p>
+
+        {DEMO_VIDEO ? (
+          <div className="aspect-video bg-black">
+            <iframe
+              src={DEMO_VIDEO.embedUrl}
+              title="DhanTracker demo video"
+              className="w-full h-full border-0"
+              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+              allowFullScreen
+            />
           </div>
-        </div>
+        ) : (
+          <div className="aspect-video bg-navy-950 flex items-center justify-center">
+            <div className="text-center text-white/60">
+              <Play className="size-16 mb-3 mx-auto opacity-40" />
+              <p className="text-sm">Demo video coming soon</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
