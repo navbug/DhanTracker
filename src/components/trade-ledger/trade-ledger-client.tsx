@@ -210,6 +210,9 @@ export function TradeLedgerClient() {
     Boolean(filters.from) ||
     Boolean(filters.to);
 
+  // No filters applied + nothing to show = the user has no trades yet
+  const showControls = displayTrades.length > 0 || hasActiveFilters;
+
   return (
     <>
       {/* ── Layout shell ── */}
@@ -218,18 +221,24 @@ export function TradeLedgerClient() {
         {/* Page header + stats */}
         <LedgerHeader stats={stats} onAdd={() => setFormOpen(true)} />
 
-        {/* Filter bar */}
-        <TradeFiltersBar
-          filters={filters}
-          onChange={setFilters}
-          totalCount={trades.length}
-          filteredCount={displayTrades.length}
-        />
+        {/* Filter bar + column header — hidden when there are no trades at all.
+            (Kept visible when a filter is active so a search that matches
+            nothing can still be cleared.) */}
+        {showControls && (
+          <>
+            <TradeFiltersBar
+              filters={filters}
+              onChange={setFilters}
+              totalCount={trades.length}
+              filteredCount={displayTrades.length}
+            />
 
-        {/* Sticky column header */}
-        <div className="w-full shrink-0 bg-white">
-          <TradeTableHeader sort={sort} onSort={handleSort} />
-        </div>
+            {/* Sticky column header */}
+            <div className="w-full shrink-0 bg-white">
+              <TradeTableHeader sort={sort} onSort={handleSort} />
+            </div>
+          </>
+        )}
 
         {/* Body */}
         {displayTrades.length === 0 ? (
