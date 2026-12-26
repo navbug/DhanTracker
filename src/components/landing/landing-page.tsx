@@ -290,27 +290,6 @@ export function LandingPage() {
                   </p>
                 </div>
 
-                {/* ── Demo credentials ── */}
-                <div className="mt-2 mb-4 rounded-lg border border-dashed border-primary/30 bg-primary/5 px-4 py-3">
-                  <p className="text-xs font-medium text-primary mb-2">
-                    Try it with demo credentials
-                  </p>
-                  <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    <div className="flex items-center justify-between">
-                      <span>Email</span>
-                      <span className="font-mono text-foreground">
-                        ghostcube898@gmail.com
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Password</span>
-                      <span className="font-mono text-foreground">
-                        passcode
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
                 <AuthForm defaultTab={authTab} />
 
                 {/* Switch between login/register */}
